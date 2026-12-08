@@ -121,6 +121,9 @@ end, { desc = 'vsplit' })
 -- Toggle neotree
 vim.keymap.set('n', '<C-b>', '<Cmd>Neotree toggle<CR>')
 
+-- jq format json
+vim.keymap.set('n', '<leader>ej', ':%!jq .<CR>', { desc = 'Format JSON buffer' })
+
 -- NOTE: Some terminals have colliding keymaps or are not able to send distinct keycodes
 -- vim.keymap.set("n", "<C-S-h>", "<C-w>H", { desc = "Move window to the left" })
 -- vim.keymap.set("n", "<C-S-l>", "<C-w>L", { desc = "Move window to the right" })
@@ -696,7 +699,7 @@ require('lazy').setup({
     cmd = { 'ConformInfo' },
     keys = {
       {
-        '<leader>f',
+        '<leader>x',
         function()
           require('conform').format { async = true, lsp_format = 'fallback' }
         end,
@@ -892,30 +895,28 @@ require('lazy').setup({
       --  Check out: https://github.com/echasnovski/mini.nvim
     end,
   },
-  { -- Highlight, edit, and navigate code
+  {
     'nvim-treesitter/nvim-treesitter',
+    branch = 'main',
+    lazy = false,
     build = ':TSUpdate',
-    main = 'nvim-treesitter.configs', -- Sets main module to use for opts
-    -- [[ Configure Treesitter ]] See `:help nvim-treesitter`
-    opts = {
-      ensure_installed = { 'bash', 'c', 'diff', 'html', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc' },
-      -- Autoinstall languages that are not installed
-      auto_install = true,
-      highlight = {
-        enable = true,
-        -- Some languages depend on vim's regex highlighting system (such as Ruby) for indent rules.
-        --  If you are experiencing weird indenting issues, add the language to
-        --  the list of additional_vim_regex_highlighting and disabled languages for indent.
-        additional_vim_regex_highlighting = { 'ruby' },
-      },
-      indent = { enable = true, disable = { 'ruby' } },
-    },
-    -- There are additional nvim-treesitter modules that you can use to interact
-    -- with nvim-treesitter. You should go explore a few and see what interests you:
-    --
-    --    - Incremental selection: Included, see `:help nvim-treesitter-incremental-selection-mod`
-    --    - Show your current context: https://github.com/nvim-treesitter/nvim-treesitter-context
-    --    - Treesitter + textobjects: https://github.com/nvim-treesitter/nvim-treesitter-textobjects
+    config = function()
+      require('nvim-treesitter').install {
+        'markdown',
+        'markdown_inline',
+        'python',
+        'yaml',
+        'bash',
+        'dockerfile',
+        'proto',
+      }
+
+      vim.api.nvim_create_autocmd('FileType', {
+        callback = function()
+          pcall(vim.treesitter.start)
+        end,
+      })
+    end,
   },
   {
     'nvim-neo-tree/neo-tree.nvim',
@@ -926,8 +927,48 @@ require('lazy').setup({
       'nvim-tree/nvim-web-devicons', -- optional, but recommended
     },
     lazy = false, -- neo-tree will lazily load itself
+    keys = {
+      { '<leader>ef', '<cmd>Neotree reveal<cr>', desc = 'Reveal current file in Neo-tree' },
+    },
     config = function()
       require('neo-tree').setup { toggle = true }
+    end,
+  },
+  {
+    'scalameta/nvim-metals',
+    dependencies = {
+      'nvim-lua/plenary.nvim',
+    },
+    ft = { 'scala', 'sbt', 'java' },
+    opts = function()
+      local metals_config = require('metals').bare_config()
+
+      -- Optional: Add custom LSP keymaps when Metals attaches
+      metals_config.on_attach = function(client, bufnr)
+        local map = function(mode, lhs, rhs, desc)
+          vim.keymap.set(mode, lhs, rhs, { buffer = bufnr, desc = desc })
+        end
+
+        map('n', 'gd', vim.lsp.buf.definition, 'Go to definition')
+        map('n', 'K', vim.lsp.buf.hover, 'Hover documentation')
+        map('n', '<leader>rn', vim.lsp.buf.rename, 'Rename symbol')
+        map('n', '<leader>ca', vim.lsp.buf.code_action, 'Code action')
+        map('n', '<leader>ws', function()
+          require('metals').hover_worksheet()
+        end, 'Hover worksheet')
+      end
+
+      return metals_config
+    end,
+    config = function(self, metals_config)
+      local nvim_metals_group = vim.api.nvim_create_augroup('nvim-metals', { clear = true })
+      vim.api.nvim_create_autocmd('FileType', {
+        pattern = self.ft,
+        callback = function()
+          require('metals').initialize_or_attach(metals_config)
+        end,
+        group = nvim_metals_group,
+      })
     end,
   },
 
