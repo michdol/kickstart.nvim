@@ -124,6 +124,9 @@ vim.keymap.set('n', '<C-b>', '<Cmd>Neotree toggle<CR>')
 -- jq format json
 vim.keymap.set('n', '<leader>ej', ':%!jq .<CR>', { desc = 'Format JSON buffer' })
 
+-- paste and keep value copied
+vim.keymap.set('x', 'p', 'P', { desc = 'Paste without overwriting clipboard' })
+
 -- NOTE: Some terminals have colliding keymaps or are not able to send distinct keycodes
 -- vim.keymap.set("n", "<C-S-h>", "<C-w>H", { desc = "Move window to the left" })
 -- vim.keymap.set("n", "<C-S-l>", "<C-w>L", { desc = "Move window to the right" })
