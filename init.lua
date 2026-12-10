@@ -396,6 +396,7 @@ require('lazy').setup({
                 ['<C-k>'] = lga_actions.quote_prompt(),
                 ['<C-i>'] = toggle_flag('--iglob', true),
                 ['<C-h>'] = toggle_flag('--hidden', false),
+                ['<C-f>'] = toggle_flag('-F', false),
               },
             },
           },
